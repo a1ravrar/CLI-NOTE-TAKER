@@ -83,6 +83,8 @@ def cli():
 def show_usage():
     cli()
     console.print("Usage: python3 note.py <command> ...", style="bold")
+    console.print("OR ...", style="bold")
+    console.print("Usage: yap <command> ...", style="bold")
     console.print("""
 Commands:
   add <text>       Add a new note
