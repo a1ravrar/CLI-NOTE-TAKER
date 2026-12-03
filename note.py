@@ -81,17 +81,16 @@ def cli():
     console.print(text, style = "bold red")
 
 def show_usage():
-    cli()
-    console.print("Usage: python3 note.py <command> ...", style="bold")
-    console.print("OR ...", style="bold")
-    console.print("Usage: yap <command> ...", style="bold")
+    console.print("Usage: python3 note.py <command> [arguments]", style="bold")
     console.print("""
 Commands:
-  add <text>       Add a new note
-  list             Show all notes
-  search <text>    Find notes containing the text
-  delete <id>      Delete the note with that id
-""")
+  add <text>            Add a new note
+  list                  Show all notes
+  search <text>         Find notes containing the text
+  search_id <id>        Show one note by its id
+  edit <id> <text>      Replace a note's text
+  delete <id>           Delete the note with that id
+""", highlight=False)
 
 def display_notes(notes):
     if not notes:
