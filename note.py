@@ -9,7 +9,7 @@ from rich.console import Console
 console = Console(highlight=False)
 from rich.panel import Panel
 
-NOTES_FILE = Path("/Users/avxshv/Documents/notes.json")
+NOTES_FILE = Path("/Users/avxshv/Documents/notes.json") #add your p[ath] here instead
 
 def load_notes():
     if (Path.exists(NOTES_FILE) == 0):
