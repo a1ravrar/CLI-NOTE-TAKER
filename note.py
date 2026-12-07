@@ -123,6 +123,7 @@ def edit_notes(note_id, new_text):
 # sys.argv is a list of everything typed after python3
 
 def main():  # python3 note.py "add"
+    cli()
     if len(sys.argv) <2: 
         show_usage()
         return
