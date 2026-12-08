@@ -8,6 +8,9 @@ import pyfiglet
 from rich.console import Console
 console = Console(highlight=False)
 from rich.panel import Panel
+from textual.app import App, ComposeResult
+from textual.widgets import Header, Footer, DataTable, Static
+from textual.screen import Screen
 
 NOTES_FILE = Path("/Users/avxshv/Documents/notes.json") #add your p[ath] here instead
 
@@ -42,13 +45,11 @@ def list_notes():
         for note in notes:
             print(note["id"],note["text"],note["created"])
 
-def delete_notes(note_id):
+def remove_notes(note_id):
     notes = load_notes()
     if not notes:
-        print("No notes yet.")
-        return
+        return False
     else:
-        id = note_id
         found = False
         for note in notes:
             if note["id"] == note_id:
@@ -59,10 +60,13 @@ def delete_notes(note_id):
             else:
                 found = False
 
-        if found == True:
-            print("succesfully deleted")
-        else:
-            print("entry not found")
+        return found
+
+def delete_notes(note_id):
+    if remove_notes(note_id):
+        print("Successfully deleted")
+    else:
+        print("Not Found")
 
 def search_notes(query):
     notes = load_notes()
@@ -90,6 +94,7 @@ Commands:
   search_id <id>        Show one note by its id
   edit <id> <text>      Replace a note's text
   delete <id>           Delete the note with that id
+  tui                   TUI Mode
 """, highlight=False)
 
 def display_notes(notes):
@@ -117,6 +122,50 @@ def edit_notes(note_id, new_text):
             print("Successfully edited note to : ", new_text)
 
     save_notes(notes)
+
+class NotesScreen(Screen):
+    BINDINGS = [
+        ("escape", "app.pop_screen", "Back"),
+        ("d", "delete_note", "Delete"),
+                ]
+    def compose(self) -> ComposeResult:
+        yield Header()
+        yield DataTable()
+        yield Footer()
+
+    def action_delete_note(self) -> ComposeResult:
+        table = self.query_one(DataTable)
+        if table.row_count:
+            row_key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key
+            id = int(row_key.value)
+            returned = remove_notes(id)
+            if returned:
+                table.remove_row(row_key)
+                self.notify("Note Deleted")
+            else:
+                self.notify("Note Not Found", severity="error")
+
+
+    def on_mount(self) -> None:
+        table = self.query_one(DataTable)
+        table.add_columns("ID","Created","Note")
+        table.cursor_type = "row"
+        notes = load_notes()
+        for note in notes:
+            table.add_row(note["id"],note["created"],note["text"],key = str(note["id"]))
+
+class NotesApp(App):
+    BINDINGS = [("q", "app.quit", "Quit")]
+    def on_mount(self) -> None:
+        self.push_screen(Homescreen())
+
+class Homescreen(Screen):
+    BINDINGS = [("enter", "open_notes", "Browse notes")]
+    def action_open_notes(self) -> None:
+        self.app.push_screen(NotesScreen())
+    def compose(self) -> ComposeResult:
+        yield Static(pyfiglet.figlet_format("NOTE MAKER"),markup = False)
+        yield Footer()
          
 
 
@@ -146,8 +195,10 @@ def main():  # python3 note.py "add"
         search_id(note_id)
     elif command == "edit":
         note_id = int(sys.argv[2])
-        new_text = str(sys.argv[2:])
+        new_text = " ".join(sys.argv[3:])
         edit_notes(note_id,new_text)
+    elif command == "tui":
+        NotesApp().run()
     else:
         print("unknown command")
 
