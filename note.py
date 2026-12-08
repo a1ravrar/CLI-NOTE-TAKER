@@ -9,8 +9,8 @@ from rich.console import Console
 console = Console(highlight=False)
 from rich.panel import Panel
 from textual.app import App, ComposeResult
-from textual.widgets import Header, Footer, DataTable, Static
-from textual.screen import Screen
+from textual.widgets import Header, Footer, DataTable, Static, Input
+from textual.screen import Screen, ModalScreen
 
 NOTES_FILE = Path("/Users/avxshv/Documents/notes.json") #add your p[ath] here instead
 
@@ -25,16 +25,22 @@ def save_notes(notes):
     with open(NOTES_FILE, "w") as f:
         json.dump(notes, f, indent = 2)
 
-def add_note(text):
+
+def create_note(text):
     notes = load_notes()
     highest = 0
     for note in notes: 
         if note["id"] > highest:
             highest = note["id"]
     next_id = highest + 1
-    notes.append({"id": next_id, "text": text, "created": datetime.now().strftime("%Y-%m-%d %H:%M")})
+    new_note = {"id":next_id,"text":text,"created": datetime.now().strftime("%Y-%m-%d %H:%M")}
+    notes.append(new_note)
     save_notes(notes)
-    print("Added note : ", next_id)
+    return new_note
+
+def add_note(text):
+    new_note = create_note(text)
+    print("Added note : ", new_note["id"])
 
 def list_notes():
     notes = load_notes()
@@ -123,15 +129,36 @@ def edit_notes(note_id, new_text):
 
     save_notes(notes)
 
+class AddNoteScreen(ModalScreen):
+    BINDINGS = [("escape", "dismiss", "Cancel")]
+
+    def compose(self) -> ComposeResult:
+        yield Input(placeholder="Type your note and press Enter")
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        self.dismiss(event.value)
+
 class NotesScreen(Screen):
     BINDINGS = [
         ("escape", "app.pop_screen", "Back"),
         ("d", "delete_note", "Delete"),
+        ("a","add_note","Add"),
                 ]
     def compose(self) -> ComposeResult:
         yield Header()
         yield DataTable()
         yield Footer()
+
+    def action_add_note(self) -> None:
+        self.app.push_screen(AddNoteScreen(), self.handle_new_note)
+
+    def handle_new_note(self, text) -> None:
+        if text and text.strip():
+            text = text.strip()
+            new_note = create_note(text)
+            table = self.query_one(DataTable)
+            table.add_row(new_note["id"],new_note["created"],new_note["text"],key=str(new_note["id"]))
+            self.notify("Note Added")
 
     def action_delete_note(self) -> ComposeResult:
         table = self.query_one(DataTable)
