@@ -174,7 +174,6 @@ class NotesScreen(Screen):
         for note in load_notes():
             table.add_row(note["id"], note["created"], note["text"], key=str(note["id"]))
 
-    # ---- add ----
     def action_add_note(self) -> None:
         self.app.push_screen(NoteInputScreen(), self.handle_new_note)
 
@@ -185,7 +184,6 @@ class NotesScreen(Screen):
             table.add_row(new_note["id"], new_note["created"], new_note["text"], key=str(new_note["id"]))
             self.notify("Note Added")
 
-    # ---- edit ----
     def action_edit_note(self) -> None:
         table = self.query_one(DataTable)
         if not table.row_count:
@@ -216,7 +214,6 @@ class NotesScreen(Screen):
         else:
             self.notify("Note Not Found", severity="error")
 
-    # ---- delete ----
     def action_delete_note(self) -> None:
         table = self.query_one(DataTable)
         if table.row_count:
