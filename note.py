@@ -27,6 +27,7 @@ def save_notes(notes):
 
 
 def create_note(text):
+    reformat()
     notes = load_notes()
     highest = 0
     for note in notes: 
@@ -62,6 +63,7 @@ def remove_notes(note_id):
                 found = True
                 notes.remove(note)
                 save_notes(notes)
+                reformat()
                 break
             else:
                 found = False
@@ -159,6 +161,7 @@ class NotesScreen(Screen):
         ("a", "add_note", "Add"),
         ("e", "edit_note", "Edit"),
         ("d", "delete_note", "Delete"),
+        #("r", "renumber", "Renumber"),
     ]
 
     def compose(self) -> ComposeResult:
@@ -171,8 +174,18 @@ class NotesScreen(Screen):
         table.add_columns("ID", "Created")
         table.add_column("Note", key="note")
         table.cursor_type = "row"
+        self.fill_table()
+
+    def fill_table(self) -> None:
+        table = self.query_one(DataTable)
+        table.clear()
         for note in load_notes():
-            table.add_row(note["id"], note["created"], note["text"], key=str(note["id"]))
+            table.add_row(note["id"],note["created"],note["text"],key = str(note["id"]))
+
+    def action_renumber(self) -> None:
+        count = reformat()
+        self.fill_table()
+        self.notify(f"Renumbered {count} notes")
 
     def action_add_note(self) -> None:
         self.app.push_screen(NoteInputScreen(), self.handle_new_note)
@@ -180,8 +193,7 @@ class NotesScreen(Screen):
     def handle_new_note(self, text) -> None:
         if text and text.strip():
             new_note = create_note(text.strip())
-            table = self.query_one(DataTable)
-            table.add_row(new_note["id"], new_note["created"], new_note["text"], key=str(new_note["id"]))
+            self.fill_table()
             self.notify("Note Added")
 
     def action_edit_note(self) -> None:
@@ -220,17 +232,42 @@ class NotesScreen(Screen):
             row_key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key
             note_id = int(row_key.value)
             if remove_notes(note_id):
-                table.remove_row(row_key)
+                self.fill_table()
                 self.notify("Note Deleted")
             else:
                 self.notify("Note Not Found", severity="error")
 
 class Homescreen(Screen):
     BINDINGS = [("enter", "open_notes", "Browse notes")]
+    FONTS = ["big", "doom", "slant", "standard", "banner3"]
 
+    DEFAULT_CSS = """
+    Homescreen {
+    align: center middle;
+    }
+    Homescreen > Static {
+    width: auto;
+    height: auto;
+    color: red;
+    text-style: bold;
+    }
+    """
     def compose(self) -> ComposeResult:
-        yield Static(pyfiglet.figlet_format("NOTE MAKER"), markup=False)
+        yield Static(self.banner_text(self.FONTS[0]), id="banner", markup=False)
         yield Footer()
+
+    def on_mount(self) -> None:
+        self.font_index = 0
+        self.set_interval(1.5, self.next_font)
+
+    def banner_text(self, font: str) -> str:
+        return pyfiglet.figlet_format("NOTE MAKER", font=font)
+
+    def next_font(self) -> None:
+        self.font_index = (self.font_index + 1) % len(self.FONTS)
+        font = self.FONTS[self.font_index]
+        text = self.banner_text(font)
+        self.query_one("#banner", Static).update(text)
 
     def action_open_notes(self) -> None:
         self.app.push_screen(NotesScreen())
@@ -241,6 +278,15 @@ class NotesApp(App):
 
     def on_mount(self) -> None:
         self.push_screen(Homescreen())
+
+def reformat():
+    notes = load_notes()
+    notes.sort(key = lambda n: n["id"])
+    for counter, note in enumerate(notes,start = 1):
+        note["id"] = counter
+    save_notes(notes)
+    return len(notes)
+
 
          
 
@@ -275,6 +321,9 @@ def main():  # python3 note.py "add"
         edit_notes(note_id,new_text)
     elif command == "tui":
         NotesApp().run()
+    elif command == "reformat":
+        count = reformat
+        print(f"Renumbered {count} notes")
     else:
         print("unknown command")
 
